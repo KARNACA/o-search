@@ -1,4 +1,4 @@
-# O-SEARCH (v0.2.2)
+# O-SEARCH (v0.2.3)
 
 Cross-device portable Windows x64 global file & app launcher powered by the [`arke-core`](https://github.com/Koimsurai/Arke) indexing & search engine.
 
@@ -16,6 +16,7 @@ Cross-device portable Windows x64 global file & app launcher powered by the [`ar
 - **Self-watch loop prevention**: Excludes both `data/` and `data/devices/<id>/` via Arke's `KnownFolders`.
 - **Frecency ranking + Pinyin/fuzzy matching + Start Menu `.lnk` boost**.
 - **Original minimalist UI & global hotkeys restored**: Exact `v0.1.2` Obsidian-Emerald palette (`#080D0B` / `#CAD3C9` / `#69BD93` / `#D6B273`), embedded `Instrument Sans` typography, `780×576` frameless window, zero tray clutter, dual-thread `WH_KEYBOARD_LL` double-tap Ctrl (fires immediately on 2nd Ctrl key-down), and **anywhere-Esc** hide with previous-window focus restoration.
+- **Compact advanced query syntax hint (`v0.2.3`)**: Persistent low-contrast quick-reference hint on the right side of the footer (responsive to available width) with a dark-locked, high-contrast hover cheat sheet card covering `ext:`, `type:`, `file:`/`folder:`, `size:`, `dm:`, `dir\name`, wildcards, `'`/`^`/`$`/`!`, and pinyin matching.
 
 ## Portable Layout
 

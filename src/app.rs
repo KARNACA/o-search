@@ -42,7 +42,9 @@ const HEADER_HEIGHT: f32 = 24.0;
 
 // Exact v0.1.2 Obsidian-Emerald + Warm Gold design tokens
 const BG_CANVAS: Color32 = Color32::from_rgb(8, 13, 11); // #080D0B
+const BG_POPUP: Color32 = Color32::from_rgb(14, 23, 19); // #0E1713 elevated obsidian surface for hover card & menu
 const BORDER_SUBTLE: Color32 = Color32::from_rgb(39, 59, 49); // #273B31
+const TEXT_TOOLTIP_LABEL: Color32 = Color32::from_rgb(200, 213, 204); // #C8D5CC high-contrast label inside popup card
 const SELECTION_BG: Color32 = Color32::from_rgb(31, 76, 57); // #1F4C39
 const TEXT_PRIMARY: Color32 = Color32::from_rgb(231, 236, 228); // #E7ECE4
 const TEXT_SECONDARY: Color32 = Color32::from_rgb(162, 178, 167); // #A2B2A7
@@ -784,9 +786,137 @@ impl OSearchApp {
                             .color(TEXT_LATENCY),
                     );
                 }
+
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let avail = ui.available_width();
+                    let hint_text = if avail >= 360.0 {
+                        Some("ext:pdf · size:>10mb · dm:7d · type:image · folder: · dir\\name · !排除")
+                    } else if avail >= 170.0 {
+                        Some("ext:pdf · size:>10mb · dm:7d · 语法")
+                    } else {
+                        None
+                    };
+                    if let Some(text) = hint_text {
+                        let resp = ui
+                            .add(
+                                egui::Label::new(
+                                    RichText::new(text)
+                                        .font(FontId::proportional(10.8))
+                                        .color(TEXT_MUTED),
+                                )
+                                .sense(egui::Sense::hover()),
+                            )
+                            .on_hover_cursor(egui::CursorIcon::Help);
+                        resp.on_hover_ui(render_syntax_tooltip);
+                    }
+                });
             },
         );
     }
+}
+
+fn render_syntax_tooltip(ui: &mut egui::Ui) {
+    ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
+        egui::Frame::new()
+            .inner_margin(Margin::symmetric(6, 4))
+            .show(ui, |ui| {
+                ui.set_max_width(470.0);
+                ui.spacing_mut().item_spacing = egui::vec2(10.0, 5.0);
+
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("高级搜索语法")
+                            .font(FontId::proportional(12.0))
+                            .color(TEXT_PRIMARY),
+                    );
+                    ui.label(
+                        RichText::new("空格自由组合 · 纯条件按最新排序")
+                            .font(FontId::proportional(10.5))
+                            .color(TEXT_SECONDARY),
+                    );
+                });
+
+                let (rule_rect, _) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width().max(380.0), 1.0),
+                    egui::Sense::hover(),
+                );
+                ui.painter().rect_filled(rule_rect, 0.0, BORDER_SUBTLE);
+                ui.add_space(4.0);
+
+                let rows: [(&str, &str, &str); 9] = [
+                    ("后缀格式", "ext:pdf   ext:pdf;docx   *.dwg", ""),
+                    (
+                        "文件大类",
+                        "type:image   type:doc;video",
+                        "（folder/doc/image/audio/video/archive/code/app）",
+                    ),
+                    ("对象类型", "file:   folder:", "（仅文件 / 仅文件夹）"),
+                    (
+                        "文件大小",
+                        "size:>10mb   size:1mb..50mb   size:large",
+                        "（empty..gigantic）",
+                    ),
+                    (
+                        "修改日期",
+                        "dm:today   dm:7d   dm:24h   dm:2w   dm:2026-01..2026-03",
+                        "",
+                    ),
+                    ("路径联动", r"docs\report", "（\\ 前匹配目录，后匹配文件名）"),
+                    ("通配符", "report*   a*b   ??.txt", ""),
+                    ("精确/排除", "'精确   ^开头   结尾$   !排除   \"含空格\"", ""),
+                    ("拼音直搜", "", "直接输入拼音或首字母匹配中文文件名"),
+                ];
+
+                egui::Grid::new("o_search_syntax_help")
+                    .num_columns(2)
+                    .spacing([14.0, 4.0])
+                    .show(ui, |ui| {
+                        for (label, code, note) in rows {
+                            ui.label(
+                                RichText::new(label)
+                                    .font(FontId::proportional(11.0))
+                                    .color(TEXT_TOOLTIP_LABEL),
+                            );
+                            let mut job = LayoutJob::default();
+                            if !code.is_empty() {
+                                job.append(
+                                    code,
+                                    0.0,
+                                    TextFormat {
+                                        font_id: FontId::proportional(11.0),
+                                        color: HL_UNSEL,
+                                        ..Default::default()
+                                    },
+                                );
+                            }
+                            if !note.is_empty() {
+                                if !code.is_empty() {
+                                    job.append(
+                                        "  ",
+                                        0.0,
+                                        TextFormat {
+                                            font_id: FontId::proportional(10.5),
+                                            color: TEXT_SECONDARY,
+                                            ..Default::default()
+                                        },
+                                    );
+                                }
+                                job.append(
+                                    note,
+                                    0.0,
+                                    TextFormat {
+                                        font_id: FontId::proportional(10.5),
+                                        color: TEXT_SECONDARY,
+                                        ..Default::default()
+                                    },
+                                );
+                            }
+                            ui.label(job);
+                            ui.end_row();
+                        }
+                    });
+            });
+    });
 }
 
 fn minimal_btn(ui: &mut egui::Ui, label: &str) -> egui::Response {
@@ -930,9 +1060,13 @@ fn install_fonts(ctx: &egui::Context) {
 }
 
 fn apply_visuals(ctx: &egui::Context) {
+    // Lock theme to Dark so Windows Light Mode never switches egui popups/tooltips to white.
+    ctx.set_theme(egui::Theme::Dark);
     let mut v = egui::Visuals::dark();
     v.panel_fill = BG_CANVAS;
-    v.window_fill = BG_CANVAS;
+    v.window_fill = BG_POPUP;
+    v.window_stroke = Stroke::new(1.0_f32, BORDER_SUBTLE);
+    v.menu_corner_radius = CornerRadius::same(6);
     v.extreme_bg_color = BG_CANVAS;
     v.selection.bg_fill = SELECTION_BG;
     v.selection.stroke = Stroke::new(1.0_f32, ACCENT_GOLD);
@@ -943,7 +1077,8 @@ fn apply_visuals(ctx: &egui::Context) {
     v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_SECONDARY);
     v.widgets.hovered.bg_fill = ROW_HOVER_BG;
     v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
-    ctx.set_visuals(v);
+    ctx.set_visuals_of(egui::Theme::Dark, v.clone());
+    ctx.set_visuals_of(egui::Theme::Light, v);
 }
 
 fn capture_other_foreground() -> Option<isize> {

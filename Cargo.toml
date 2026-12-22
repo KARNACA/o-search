@@ -1,6 +1,6 @@
 [package]
 name = "o-search"
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 description = "Cross-device portable Windows file & app launcher powered by Arke core"
 license = "AGPL-3.0-only"

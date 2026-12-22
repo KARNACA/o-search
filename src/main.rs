@@ -25,7 +25,7 @@ use crate::config::Config;
 use crate::device::{clear_all_device_caches, resolve_data_dir};
 use crate::engine::{SearchEngine, compute_plan};
 
-const VERSION: &str = "0.2.2";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MUTEX_NAME: &str = "Local\\O-SEARCH.SingleInstance.v2";
 
 #[derive(Default)]
@@ -115,7 +115,7 @@ fn print_help() {
          用法: o-search.exe [选项]\n\
          \n\
            (无选项)               启动并在鼠标所在屏幕显示搜索框（已运行时唤醒）\n\
-           --hidden               启动时隐藏到系统托盘；双击 Ctrl 呼出\n\
+           --hidden               启动时隐藏到后台；双击 Ctrl 呼出\n\
            --data-dir PATH        指定便携数据目录（默认: exe 同级 data，只读时自动回退 LOCALAPPDATA）\n\
            --rebuild              清理当前设备索引缓存并重建（保留 config.json）\n\
            --diagnose             输出设备 ID、磁盘探测、有效索引根/排除项与缓存状态后退出\n\
@@ -127,7 +127,7 @@ fn print_help() {
          \n\
          快捷键:\n\
            双击 Ctrl              呼出 / 收起搜索框\n\
-           Esc                    关闭设置抽屉或收起窗口\n\
+           Esc                    任意位置隐藏搜索框\n\
            Ctrl+Alt+Q             退出\n\
            Enter / 左键单击       打开选中项\n\
            Ctrl+Enter             在资源管理器中定位\n\
