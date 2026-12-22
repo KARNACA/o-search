@@ -1,0 +1,3 @@
+[submodule "vendor/Arke"]
+	path = vendor/Arke
+	url = https://github.com/Koimsurai/Arke.git

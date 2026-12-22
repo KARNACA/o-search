@@ -1,0 +1,122 @@
+name: Release Windows Portable
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout source with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run unit and integration tests
+        run: cargo test --target x86_64-pc-windows-msvc --locked
+
+      - name: Build release portable binary
+        run: cargo build --release --target x86_64-pc-windows-msvc --locked
+
+      - name: Audit PE imports and stage artifacts
+        run: |
+          $exe = "target/x86_64-pc-windows-msvc/release/o-search.exe"
+          @'
+          import re
+          import struct
+          import sys
+
+          path = sys.argv[1]
+          with open(path, "rb") as f:
+              data = f.read()
+
+          e_lfanew = struct.unpack_from("<I", data, 0x3C)[0]
+          if data[e_lfanew:e_lfanew + 4] != b"PE\x00\x00":
+              raise SystemExit("Invalid PE signature")
+
+          num_sections = struct.unpack_from("<H", data, e_lfanew + 6)[0]
+          size_opt_hdr = struct.unpack_from("<H", data, e_lfanew + 20)[0]
+          opt_off = e_lfanew + 24
+          magic = struct.unpack_from("<H", data, opt_off)[0]
+          if magic != 0x20B:
+              raise SystemExit(f"Expected PE32+ (0x20B), got {magic:#x}")
+
+          import_rva, import_size = struct.unpack_from("<II", data, opt_off + 112 + 8)
+          sec_off = opt_off + size_opt_hdr
+          sections = []
+          for i in range(num_sections):
+              off = sec_off + i * 40
+              vsize, vaddr, rsize, raddr = struct.unpack_from("<IIII", data, off + 8)
+              sections.append((vaddr, max(vsize, rsize), raddr))
+
+          def rva_to_off(rva):
+              for vaddr, span, raddr in sections:
+                  if vaddr <= rva < vaddr + span:
+                      return raddr + (rva - vaddr)
+              return None
+
+          dlls = []
+          if import_rva and import_size:
+              desc = rva_to_off(import_rva)
+              while desc is not None and desc + 20 <= len(data):
+                  orig_ft, ts, fwd, name_rva, ft = struct.unpack_from("<IIIII", data, desc)
+                  if orig_ft == 0 and name_rva == 0 and ft == 0:
+                      break
+                  name_off = rva_to_off(name_rva)
+                  end = data.find(b"\x00", name_off)
+                  dlls.append(data[name_off:end].decode("ascii", errors="replace"))
+                  desc += 20
+
+          print(f"Imported DLLs ({len(dlls)}):")
+          for d in dlls:
+              print(f"  - {d}")
+
+          forbidden = re.compile(r"vcruntime|msvcp|msvcr|libgcc|libwinpthread|libstdc", re.IGNORECASE)
+          bad = [d for d in dlls if forbidden.search(d)]
+          if bad:
+              raise SystemExit(f"Non-portable CRT/runtime DLLs detected: {bad}")
+          print("Portability audit PASSED.")
+          '@ | python - $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Force $exe dist/o-search.exe
+          $hash = (Get-FileHash dist/o-search.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  o-search.exe" | Set-Content -Path dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: o-search-windows-x64
+          path: dist/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist/o-search.exe dist/SHA256SUMS.txt --clobber
+          } else {
+            gh release create $tag dist/o-search.exe dist/SHA256SUMS.txt --title "o-search $tag" --generate-notes
+          }

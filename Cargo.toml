@@ -1,0 +1,49 @@
+[package]
+name = "o-search"
+version = "0.2.2"
+edition = "2024"
+description = "Cross-device portable Windows file & app launcher powered by Arke core"
+license = "AGPL-3.0-only"
+
+[[bin]]
+name = "o-search"
+path = "src/main.rs"
+
+[dependencies]
+arke-core = { path = "vendor/Arke/crates/core" }
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+egui = "0.31"
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+log = "0.4"
+parking_lot = "0.12"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_NetworkManagement_WNet",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[patch.crates-io]
+nucleo-matcher = { path = "vendor/Arke/third_party/nucleo-matcher" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
