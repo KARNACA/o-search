@@ -2,6 +2,10 @@
 
 Cross-device portable Windows x64 global file & app launcher powered by the [`arke-core`](https://github.com/Koimsurai/Arke) indexing & search engine.
 
+## Download
+
+Download the latest standalone portable `o-search.exe` (no installer or runtime required) from [Releases](https://github.com/KARNACA/o-search/releases/latest), place it in any writable folder, and run it directly. Verify checksums against `SHA256SUMS.txt`.
+
 ## What's Fixed in v0.2.x (Portable Cross-Device Architecture)
 
 - **Zero hardcoded PC paths**: Automatically discovers all ready local fixed drives (`C:\`, `D:\`, ...) AND mapped network drives (`N:\`, `Z:\`, ...) on whichever PC it runs on, safely skipping unready card readers (`SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX`).
@@ -78,3 +82,9 @@ Portable `llvm-mingw` static-CRT build:
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:USERPROFILE\.local\llvm-mingw\bin;$env:PATH"
 cargo build --release --target x86_64-pc-windows-gnullvm --locked
 ```
+
+## License & Credits
+
+- Licensed under **AGPL-3.0-only** — see [LICENSE](LICENSE).
+- Indexing and query engine powered by [`Koimsurai/Arke`](https://github.com/Koimsurai/Arke) (`arke-core`, AGPL-3.0-only).
+- Embedded UI typeface: **Instrument Sans** (SIL Open Font License 1.1).
